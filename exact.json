@@ -1,0 +1,31 @@
+{
+  "kind": "interface",
+  "name": "exact-map-link",
+  "version": "0.1.0",
+  "substitute": "implementation",
+  "shapes": {
+    "MapLinkOpened": {
+      "via": "enum<app|system|web|failed>",
+      "url": "string"
+    }
+  },
+  "names": [
+    {
+      "send": "openMapLink",
+      "request": true,
+      "origin": "app",
+      "foreground": true,
+      "options": {
+        "app": "string",
+        "appUrl": "string",
+        "appPackage": "string",
+        "systemUrl": "string",
+        "webUrl": "string"
+      },
+      "answers": "MapLinkOpened",
+      "substitute": {
+        "unsupported": ["ios", "macos", "web", "windows", "tvos"]
+      }
+    }
+  ]
+}

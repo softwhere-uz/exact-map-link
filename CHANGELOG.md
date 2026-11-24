@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to this package are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-11-24
+
+The first release. It generalizes the navigator hand-off written for VoltAI's Exact app
+(`apps/mobile-exact/packages/exact-map-link`).
+
+### Added
+
+- **`buildLinks(target, options)`** (`exact-map-link/links`, data code). It writes the URLs for a
+  route (by drive, walk, bike or transit, from the person's location or a set start), a place, or a
+  search. The apps are Yandex Navigator, Yandex Maps, 2GIS, Google Maps, Apple Maps, Waze, Petal
+  Maps, OsmAnd, Citymapper and the system's maps (Android's `geo:` chooser, Apple Maps on iOS and
+  macOS).
+  - Each link carries its attempts for the platform: the app, then the system's maps, then the
+    https page.
+  - An app is left out when it cannot carry the target or is not offered on the platform.
+  - Options: the apps and their order, localized names, the web fallback, Yandex and 2GIS hosts,
+    and a Yandex Navigator URL signer.
+- **Helpers:** `attemptsFor`, `appSupports`, `listedOn`, `requiredSchemes` (for app.json's
+  `open_url.schemes`), `preferredApp`, `openFirst`, and the `MAP_APPS`, `BRAND_NAMES`,
+  `ANDROID_PACKAGES` and `APPLE_SCHEMES` tables. Type declarations are in `links.d.ts`.
+- **Contract (`exact-map-link/ui`):**
+  - `MapLinkOpener` walks a link's attempts with `openURL(url, id)` and reports a `MapLinkResult`.
+    On Android it hands the link to the app's `native` action, for the module.
+  - `MapLinkSheet` and `MapLinkList` are the picker, with a preferred mark and a "remember" switch.
+  - `MapLinkButton` is the hand-off button.
+  - Helper functions: `nextMapLinkRequest`, `preferredMapLink`, `preferredMapName`,
+    `nativeMapLinkResult` and `openMapLink`'s option writers.
+- **Android module** (`openMapLink`): the app's URL limited to each of its packages in turn, then
+  `geo:`, then https. It honours the embedder's `leave` hook and only journals under the agent.
+- **Linux module** (`openMapLink`): the https page through `xdg-open`, since the Linux host's
+  `openURL` has no browser.
+- 44 unit tests over every URL format and fallback order. An example app has 7 Contract tests,
+  English and Arabic (right to left), and light and dark.
+
+### Changed from VoltAI's version
+
+- App ids are now kebab-case (`yandex-navi`, `google-maps`, …). VoltAI's ids were `yandexnavi`,
+  `dgis` and `google`.
+- iOS, macOS, Windows and the web ship no native code. They use Exact's `openURL(url, id)` with
+  declared schemes, which reports whether a URL opened.
+- The native send takes `appUrl`, `appPackage`, `systemUrl` and `webUrl`, and a comma-separated
+  package list (OsmAnd has two apps).
+- New: places, searches, travel modes, set starts, Apple Maps, Petal Maps, OsmAnd, Citymapper,
+  and Windows and Linux.
+
+### Verified
+
+- `bun test`: 44 pass.
+- `example/`, Exact `82be4bdc` (2026-11-21):
+  - Web: `bun exact.mjs verify` is clean (7 Contract tests, light and dark, two widths,
+    accessibility, largest text, reload). The trailing `contract verify` step exits 101 from an
+    unrelated compile error in Exact's `contract-difftest` crate.
+  - Linux: the host builds and the 7 Contract tests pass.
+  - Android (API 35 emulator): an installed app opens and a missing one falls back to `geo:`.
+  - iOS: compiles for the simulator. Not run on iOS, macOS or Windows.
+
+### Known issues
+
+- Installed apps cannot be listed: Exact's Android allow-list has no `<queries>` rows for map apps,
+  and the package has no Apple module to call `canOpenURL`.
+- The Petal Maps links are unverified on a device, and exist for Android only.
+- Yandex Navigator may refuse unsigned URLs.
+- On the web, right-to-left screens draw shifted by the list's inset in Exact's web host. A
+  minimal app without this package shows the same shift, so it is not this package's.

@@ -1,0 +1,88 @@
+// The example's tests: the links buildLinks wrote reach the screen, the opener walks a link's
+// attempts and reports what opened, the picker sheet chooses and remembers, and Arabic lays the
+// screen out right to left.
+
+test "a route lists every app this platform has, with its first link"
+  clock data
+  expect text "url-google-maps" == "https://www.google.com/maps/dir/?api=1&destination=41.316245,69.249612&travelmode=driving"
+  expect text "url-2gis" == "https://2gis.ru/directions/tab/car/points/%7C69.249612,41.316245"
+  expect tree missing "link-yandex-navi"
+  expect tree missing "link-citymapper"
+
+test "a travel mode, a place and a search rewrite the links"
+  clock data
+  tap "mode-transit"
+  clock data
+  expect tree has "link-citymapper"
+  expect tree missing "link-waze"
+  expect text "url-yandex-maps" == "https://yandex.ru/maps/?rtext=~41.316245,69.249612&rtt=mt"
+  tap "kind-place"
+  clock data
+  expect text "url-osmand" == "https://osmand.net/map/?pin=41.316245,69.249612#16/41.316245/69.249612"
+  tap "kind-search"
+  clock data
+  expect text "url-waze" == "https://waze.com/ul?q=EV%20charging"
+  expect tree missing "link-osmand"
+
+test "a link opens through the opener, which says what opened"
+  clock data
+  tap "link-waze"
+  clock +1
+  expect state request.seq == 1
+  expect state lastVia == "web"
+  expect text "go-note" == "Waze: the page opened in the browser."
+
+test "with no preferred app, Navigate asks in the sheet"
+  clock data
+  expect text "go-go" == "Open in maps"
+  expect tree missing "go-other"
+  tap "go-go"
+  expect tree has "picker"
+  expect text "picker-title" == "Open in"
+  expect tree has "picker-body-osmand"
+
+test "choosing with Always use this app remembers the app"
+  clock data
+  tap "go-go"
+  clock settle
+  tap "picker-body-remember"
+  tap "picker-body-2gis"
+  clock +1
+  expect tree missing "picker"
+  expect state mapApp == "2gis"
+  expect state lastVia == "web"
+  clock data
+  expect text "go-go" == "Open with 2GIS"
+  tap "go-go"
+  clock +1
+  expect state request.seq == 2
+  expect tree missing "picker"
+  reload
+  clock data
+  expect state mapApp == "2gis"
+  expect text "go-go" == "Open with 2GIS"
+
+test "Another app opens the sheet with the preferred app marked"
+  clock data
+  type "preferred" "google-maps"
+  clock data
+  expect state mapApp == "google-maps"
+  tap "go-other"
+  clock settle
+  expect tree has "picker-body-google-maps"
+  tap "picker-done"
+  clock settle
+  expect tree missing "picker"
+  tap "go-other"
+  clock settle
+  // The preferred row is named with the app's mark; a tap by that label finds it.
+  tap "Google Maps, preferred"
+  clock +1
+  expect tree missing "picker"
+  expect text "go-note" == "Google Maps: the page opened in the browser."
+
+test "Arabic lays the screen out right to left, every word the app's"
+  clock data
+  tap "lang-ar"
+  clock data
+  expect text "go-go" == "افتح في الخرائط"

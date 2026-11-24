@@ -1,0 +1,37 @@
+{
+  "host": {
+    "web": {},
+    "android": {},
+    "ios": {},
+    "linux": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0",
+      "linux": "0"
+    }
+  },
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "MapLinkExample",
+  "short_name": "MapLinkExample",
+  "id": "uz.softwhere.maplinkexample",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "uz.softwhere.maplinkexample",
+    "name": "MapLinkExample"
+  },
+  "strings": {
+    "base": "en"
+  },
+  "open_url": {
+    "schemes": [
+      "yandexnavi",
+      "yandexmaps",
+      "dgis",
+      "comgooglemaps",
+      "waze",
+      "citymapper"
+    ]
+  }
+}

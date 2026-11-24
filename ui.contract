@@ -1,0 +1,189 @@
+// exact-map-link's Contract side (`use … from "exact-map-link/ui"`): the shapes a link crosses
+// from app.ts in, the opener that walks a link's attempts until one opens, a picker sheet and a
+// preferred-app button. Every word on screen is the app's (props); app names come with the links.
+
+use openMapLink, MapLinkOpened from "exact-map-link"
+
+// One way to open a link (links.ts `MapAttempt`): `via` is app, system or web.
+shape MapAttempt
+  via: string
+  url: string
+  androidPackage: string
+
+// One app's links for one target (links.ts `MapLink`, from `buildLinks` in app.ts), with the
+// attempts for the platform `buildLinks` was given.
+shape MapLink
+  app: string
+  name: string
+  androidUrl: string
+  androidPackage: string
+  appleUrl: string
+  geoUrl: string
+  appleMapsUrl: string
+  webUrl: string
+  attempts: MapAttempt[]
+
+// A request to the opener: a new `seq` opens `link`.
+shape MapLinkRequest
+  seq: number
+  link: MapLink
+
+// What the opener reports: `via` is app, system, web or failed; `url` what opened ("" on failed).
+shape MapLinkResult
+  seq: number
+  app: string
+  via: string
+  url: string
+
+// What the package reads of the page and the screen.
+shape MapLinkPage
+  platform: string
+
+fn emptyMapLink(): MapLink = MapLink(app="", name="", androidUrl="", androidPackage="", appleUrl="", geoUrl="", appleMapsUrl="", webUrl="", attempts=[])
+
+// The opener's first request (nothing to open).
+fn noMapLinkRequest(): MapLinkRequest = MapLinkRequest(seq=0, link=emptyMapLink())
+
+// The next request after `last`: open `link`.
+fn nextMapLinkRequest(last: MapLinkRequest, link: MapLink): MapLinkRequest = MapLinkRequest(seq=last.seq + 1, link=link)
+
+// The preferred app's link among `links`, or none (ask each time). Pass the app id the app keeps
+// in a root `state … persist`.
+fn preferredMapLink(links: MapLink[], app: string): option<MapLink> = app == "" ? none : first(links.filter(l => l.app == app))
+
+// The preferred app's name, or "" when it is not among `links`.
+fn preferredMapName(links: MapLink[], app: string): string = match preferredMapLink(links, app) { case some(l) => l.name, case none => "" }
+
+fn attemptAt(list: MapAttempt[], i: number): MapAttempt = match list.at(i) { case some(a) => a, case none => MapAttempt(via="failed", url="", androidPackage="") }
+fn attemptOf(list: MapAttempt[], via: string): MapAttempt = match first(list.filter(a => a.via == via)) { case some(a) => a, case none => MapAttempt(via=via, url="", androidPackage="") }
+
+// The opener: put one in the root (it draws nothing) and hand it a request; each new `seq` walks
+// that link's attempts until one opens, then `opened(result)` hears a MapLinkResult. Off Android
+// and Linux it uses Exact's `openURL(url, id)`, which says whether the system took the URL. On
+// Linux the host's `openURL` has no browser, so the module runs `xdg-open`. On Android custom schemes, `geo:` and `setPackage` need the package's module, and a package's component
+// may not send to a module itself, so the opener calls `native(link)` and the app sends
+// `openMapLink` (mapAppUrl and friends write its options) and hands the answer back through
+// `nativeMapLinkResult`.
+component MapLinkOpener
+  props
+    id: string
+    request: MapLinkRequest
+    opened: action
+    native: action
+  resource page = exactPage() as shape MapLinkPage
+  state step = -1
+  task begin when request.seq > 0 key=request.seq
+    after(1, start)
+  action start
+    if page.platform == "android" or page.platform == "linux"
+      native(request.link)
+    else if request.link.attempts.length == 0
+      opened(MapLinkResult(seq=request.seq, app=request.link.app, via="failed", url=""))
+    else
+      step = 0
+      openURL(attemptAt(request.link.attempts, 0).url, `${id}-answer`)
+  action heard(value: string)
+    let tried = attemptAt(request.link.attempts, step)
+    let next = step + 1
+    // An answer with no open in flight (a late one, after the walk ended) is ignored.
+    if step < 0
+      step = -1
+    else if value == "opened"
+      step = -1
+      opened(MapLinkResult(seq=request.seq, app=request.link.app, via=tried.via, url=tried.url))
+    else if next < request.link.attempts.length
+      step = next
+      openURL(attemptAt(request.link.attempts, next).url, `${id}-answer`)
+    else
+      step = -1
+      opened(MapLinkResult(seq=request.seq, app=request.link.app, via="failed", url=""))
+  view
+    input id=`${id}-answer` display="none" change=heard aria-hidden=true testId=id
+
+// `openMapLink`'s options for a link (Android and Linux): its app URL and packages, the `geo:` chooser and
+// the web page, as links.ts `attemptsFor(link, "android")` ordered them.
+fn mapAppUrl(l: MapLink): string = attemptOf(l.attempts, "app").url
+fn mapAppPackage(l: MapLink): string = attemptOf(l.attempts, "app").androidPackage
+fn mapSystemUrl(l: MapLink): string = attemptOf(l.attempts, "system").url
+fn mapWebUrl(l: MapLink): string = attemptOf(l.attempts, "web").url
+
+// `openMapLink`'s answer (none when it was refused) as the opener's result.
+fn nativeMapLinkResult(request: MapLinkRequest, answer: option<MapLinkOpened>): MapLinkResult = match answer { case some(r) => MapLinkResult(seq=request.seq, app=request.link.app, via=`${r.via}`, url=r.url), case none => MapLinkResult(seq=request.seq, app=request.link.app, via="failed", url="") }
+
+// The picker, as a sheet: a route of the app's drawn as a modal over the screen it came from.
+// Every app in `links`, the preferred one marked, then a "remember" switch with its hint. A choice
+// is the app's `choose(link)`, which sends the opener a request and closes the sheet (`close`).
+component MapLinkSheet
+  props
+    route: number
+    id: string
+    title: string
+    doneLabel: string
+    links: MapLink[]
+    preferred: string
+    preferredLabel: string
+    rememberLabel: string
+    rememberHint: string
+    remember: bool
+    choose: action
+    setRemember: action
+    close: action
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="fit-content"
+      navigationScroll=`${id}-body` position="absolute" inset=0 display="flex" flex-direction="column" testId=id
+      header display="flex" align-items="center" gap=8 padding="8px 16px"
+        text title role="heading" aria-level=2 flex=1 min-width=0 testId=`${id}-title`
+        button id="back" press=close testId=`${id}-done`
+          text doneLabel
+      MapLinkList(id=`${id}-body`, links=links, preferred=preferred, preferredLabel=preferredLabel, rememberLabel=rememberLabel, rememberHint=rememberHint, remember=remember, choose=choose, setRemember=setRemember)
+
+// The picker's list on its own, for a screen or a popover of the app's. `rememberLabel` "" hides
+// the switch.
+component MapLinkList
+  props
+    id: string
+    links: MapLink[]
+    preferred: string
+    preferredLabel: string
+    rememberLabel: string
+    rememberHint: string
+    remember: bool
+    choose: action
+    setRemember: action
+  view
+    list id=id appearance="auto" listStyle="inset-grouped" flex=1 min-height=0 testId=id
+      section
+        for l in links key=l.app
+          button press=choose(l) aria-label=(l.app == preferred and preferredLabel != "" ? `${l.name}, ${preferredLabel}` : l.name) testId=`${id}-${l.app}`
+            text l.name flex=1 min-width=0 text-align="start"
+            if l.app == preferred
+              image "symbol:checkmark" aria-hidden=true
+      if rememberLabel != ""
+        section
+          row align-items="center" gap=8
+            text rememberLabel flex=1 min-width=0 text-align="start"
+            input type="checkbox" switch checked=remember change=setRemember aria-label=rememberLabel testId=`${id}-remember`
+          footer
+            text rememberHint
+
+// The hand-off button: `label` ("Navigate", or "Navigate with Waze" once one is preferred), the
+// platform's prominent button, and under it `otherLabel` ("Another app") when it is not "".
+// `note` (what opened) is read out as a status. It has no motion of its own.
+component MapLinkButton
+  props
+    id: string
+    label: string
+    otherLabel: string
+    note: string
+    press: action
+    other: action
+  view
+    column gap=8 testId=id
+      button press=press buttonStyle="bordered-prominent" testId=`${id}-go` min-height=44
+        image "symbol:location"
+        text label
+      if otherLabel != ""
+        button press=other testId=`${id}-other` min-height=44 align-self="center"
+          text otherLabel
+      if note != ""
+        text note role="status" color="-exact-secondary-label" text-align="start" testId=`${id}-note`

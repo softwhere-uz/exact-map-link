@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "example",
+      "dependencies": {
+        "exact-map-link": "file:vendor/exact-map-link-0.1.0.tgz",
+      },
+    },
+  },
+  "packages": {
+    "exact-map-link": ["exact-map-link@vendor/exact-map-link-0.1.0.tgz", {}, "sha512-qpiWIci0vgotnhVjLe++3TFxodrZ144N4ZcJsqHQWRqnX9sj/6fQoKqpRCqbMOoLRAzQNl0impK0NKCv6h6jfw=="],
+  }
+}

@@ -1,0 +1,126 @@
+// The exact-map-link example: pick a target (a route by a travel mode, a place, or a search), see
+// the links buildLinks wrote for this platform, and open one: with the preferred app at once, or
+// from the picker sheet. The preference is kept across launches. Arabic shows the layout right to
+// left. Every word is the app's (strings/); the package has none of its own.
+use MapLink, MapLinkRequest, MapLinkResult, MapLinkOpener, MapLinkSheet, MapLinkButton, noMapLinkRequest, nextMapLinkRequest, preferredMapLink, preferredMapName, mapAppUrl, mapAppPackage, mapSystemUrl, mapWebUrl, nativeMapLinkResult from "exact-map-link/ui"
+use openMapLink, MapLinkOpened from "exact-map-link"
+
+shape Page
+  platform: string
+
+shape Kept
+  app: string
+
+routes nav
+  home "/"
+    pick "/pick"
+
+fn kindText(k: string): string = k == "route" ? t("target.route") : k == "place" ? t("target.place") : t("target.search")
+fn modeText(m: string): string = m == "drive" ? t("mode.drive") : m == "walk" ? t("mode.walk") : m == "bike" ? t("mode.bike") : t("mode.transit")
+fn openedText(r: MapLinkResult, name: string): string = r.via == "app" ? t("opened.app", app=name) : r.via == "system" ? t("opened.system", app=name) : r.via == "web" ? t("opened.web", app=name) : t("opened.failed")
+
+component Example
+  resource page = exactPage() as shape Page
+  state kind = "route"
+  state mode = "drive"
+  state fromSquare = false
+  state language = "en" persist
+  // The preferred app ("" asks each time), kept across launches: a root state, since a
+  // package's component cannot persist.
+  state mapApp = "" persist
+  state remember = false
+  state request = noMapLinkRequest()
+  state note = ""
+  state lastVia = ""
+  resource links = mapLinks(kind, mode, page.platform, t("place.name"), t("search.query"), t("system"), fromSquare) when page.platform != "" as shape MapLink[] else empty()
+  resource kept = keptApp(mapApp, page.platform, t("system")) when page.platform != "" as shape Kept else empty()
+  // Android and Linux: the package’s module opens the link; its answer goes back to the opener's
+  // caller as the same MapLinkResult every other platform gives.
+  mutation launched as shape MapLinkOpened then launchedNative
+  derive preferredName = preferredMapName(links, kept.app)
+  action pickKind(k: string)
+    kind = k
+  action pickMode(m: string)
+    mode = m
+  action setFrom(on: bool)
+    fromSquare = on
+  action open(l: MapLink)
+    note = ""
+    request = nextMapLinkRequest(request, l)
+  action navigate
+    match preferredMapLink(links, kept.app)
+      case some(l)
+        note = ""
+        request = nextMapLinkRequest(request, l)
+      case none
+        nav = push(nav, "/pick")
+  action other
+    nav = push(nav, "/pick")
+  action choose(l: MapLink)
+    if remember
+      mapApp = l.app
+    nav = back(nav)
+    note = ""
+    request = nextMapLinkRequest(request, l)
+  action native(l: MapLink)
+    send launched = openMapLink(app=l.app, appUrl=mapAppUrl(l), appPackage=mapAppPackage(l), systemUrl=mapSystemUrl(l), webUrl=mapWebUrl(l))
+  action launchedNative
+    opened(nativeMapLinkResult(request, launched))
+  action setRemember(on: bool)
+    remember = on
+  action opened(r: MapLinkResult)
+    lastVia = r.via
+    note = openedText(r, request.link.name)
+  action choosePreferred(v: string)
+    mapApp = v
+  action pickLanguage(tag: string)
+    language = tag
+    setLocale(tag)
+  action back
+    nav = back(nav)
+  action follow(url: string)
+    nav = go(nav, url)
+  view
+    main testId="root" navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow width="100%" height="100%"
+      MapLinkOpener(id="opener", request=request, opened=opened, native=native)
+      for e in stack(nav) key=e.id
+        if e.name == "home"
+          column navigationKey=`${e.id}` navigationScroll="content" position="absolute" inset=0 display="flex" flex-direction="column"
+            header display="flex" align-items="center" padding="8px 16px"
+              text t("title") role="heading" aria-level=1 flex=1 min-width=0
+            list id="content" appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+              section
+                text t("intro") text-align="start" testId="intro"
+                row role="radiogroup" aria-label=t("target") flex-wrap="wrap"
+                  for k in ["route", "place", "search"] key=k
+                    button role="radio" aria-checked=(kind == k) press=pickKind(k) testId=`kind-${k}` flex="1 1 5rem"
+                      text kindText(k)
+                if kind == "route"
+                  row role="radiogroup" aria-label=t("mode") flex-wrap="wrap"
+                    for m in ["drive", "walk", "bike", "transit"] key=m
+                      button role="radio" aria-checked=(mode == m) press=pickMode(m) testId=`mode-${m}` flex="1 1 6rem"
+                        text modeText(m)
+              section
+                MapLinkButton(id="go", label=(preferredName == "" ? t("navigate") : t("navigate.with", app=preferredName)), otherLabel=(preferredName == "" ? "" : t("other")), note=note, press=navigate, other=other)
+              section
+                header
+                  text t("links")
+                text t("links.count", n=`${links.length}`, platform=page.platform) testId="links-count"
+                for l in links key=l.app
+                  button press=open(l) testId=`link-${l.app}`
+                    column flex=1 min-width=0 gap=2
+                      text l.name text-align="start"
+                      text (match l.attempts.at(0) { case some(a) => a.url, case none => "" }) color="-exact-secondary-label" text-align="start" overflow-wrap="break-word" font-size="0.8rem" testId=`url-${l.app}`
+              section
+                row
+                  text t("preferred") flex=1 min-width=0
+                  select value=kept.app change=choosePreferred aria-label=t("preferred") testId="preferred"
+                    option t("preferred.none") value=""
+                    for l in links key=l.app
+                      option l.name value=l.app
+                row role="radiogroup" aria-label=t("language") flex-wrap="wrap"
+                  for tag in ["en", "ar"] key=tag
+                    button role="radio" aria-checked=(language == tag) press=pickLanguage(tag) testId=`lang-${tag}` flex="1 1 6rem"
+                      text (tag == "en" ? "English" : "العربية") lang=tag
+        if e.name == "pick"
+          MapLinkSheet(route=e.id, id="picker", title=t("choose"), doneLabel=t("done"), links=links, preferred=kept.app, preferredLabel=t("preferred.mark"), rememberLabel=t("remember"), rememberHint=t("remember.hint"), remember=remember, choose=choose, setRemember=setRemember, close=back)

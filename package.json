@@ -1,0 +1,39 @@
+{
+  "name": "exact-map-link",
+  "version": "0.1.0",
+  "description": "Open a place, a route or a search in the person's maps or navigation app from an Expo Exact app: Yandex Navigator, Yandex Maps, 2GIS, Google Maps, Apple Maps, Waze, Petal Maps, OsmAnd and Citymapper, with Android's geo: chooser and https pages as the fallback. URL building in data code, a Contract opener, picker sheet and button, on Android, iOS, macOS, the web, Windows and Linux.",
+  "license": "MIT",
+  "author": "softwhere.uz <kamuranbek1998@gmail.com> (https://github.com/softwhere-uz)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/softwhere-uz/exact-map-link.git"
+  },
+  "homepage": "https://github.com/softwhere-uz/exact-map-link#readme",
+  "bugs": "https://github.com/softwhere-uz/exact-map-link/issues",
+  "keywords": ["exact", "expo-exact", "contract", "maps", "navigation", "deep-link", "map-link", "yandex", "yandex-navigator", "2gis", "google-maps", "apple-maps", "waze", "petal-maps", "osmand", "citymapper", "geo"],
+  "type": "module",
+  "exports": {
+    ".": "./exact.json",
+    "./ui": { "contract": "./ui.contract" },
+    "./links": { "types": "./links.d.ts", "default": "./links.ts" },
+    "./android": "./android/exact.json",
+    "./linux": "./linux/exact.json"
+  },
+  "files": [
+    "exact.json",
+    "ui.contract",
+    "links.ts",
+    "links.d.ts",
+    "android/exact.json",
+    "android/*.kt",
+    "linux/exact.json",
+    "linux/lib.rs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test test/",
+    "types": "bun ../exact/node_modules/typescript/bin/tsc links.ts --declaration --emitDeclarationOnly --target es2022 --module esnext --moduleResolution bundler --strict --skipLibCheck"
+  }
+}
