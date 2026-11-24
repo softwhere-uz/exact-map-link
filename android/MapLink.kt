@@ -9,8 +9,9 @@
 //    the one default).
 // 3. `web`: the https page, in the browser or the app that claims the link.
 //
-// The embedder decides first (`context.leave`): a refusal answers `NotAllowedError`. Under the
-// agent nothing opens: the first attempt is journaled and answered as opened.
+// Every outcome is an answer, `failed` included: a mutation whose native call errors never runs its
+// `then`, so an error would leave the app without a result. The embedder decides first
+// (`context.leave`): a refusal answers `failed`. Under the agent nothing opens: the first attempt is journaled and answered as opened.
 package exact.maplink
 
 import android.content.ActivityNotFoundException
@@ -54,19 +55,23 @@ class MapLinkModule(context: ExtensionContext) : ExactExtension(context) {
         val app = args.optString("app")
         val list = attempts(args)
         if (list.isEmpty()) {
-            return reply(JSONObject().put("error", "TypeError").put("message", "openMapLink needs at least one URL"))
+            say("$app: no URL to open")
+            return reply(answer("failed", ""))
         }
         if (context.agent) {
             say("$app: ${named(list.first())} (agent: not launched)")
             return reply(answer(list.first().via, list.first().url))
         }
         val activity = context.activity
-            ?: return reply(JSONObject().put("error", "InvalidStateError").put("message", "no activity to open the map app from"))
+        if (activity == null) {
+            say("$app: no activity to open the map app from")
+            return reply(answer("failed", ""))
+        }
         activity.runOnUiThread {
             for (a in list) {
                 if (!context.leave(a.url, "external")) {
                     say("$app: the embedder kept the app from leaving")
-                    reply(JSONObject().put("error", "NotAllowedError").put("message", "the embedder declined to leave the app"))
+                    reply(answer("failed", ""))
                     return@runOnUiThread
                 }
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(a.url))

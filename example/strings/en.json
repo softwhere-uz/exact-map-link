@@ -1,6 +1,6 @@
 {
   "title": "Map links",
-  "intro": "Open a place, a route or a search in a map app. Pick a target, then Navigate.",
+  "intro": "Open a place, a route or a search in a map app. Pick a target, then Open in maps.",
   "target": "Target",
   "target.route": "Route",
   "target.place": "Place",

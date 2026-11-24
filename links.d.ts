@@ -54,7 +54,7 @@ export interface BuildOptions {
     dgisHost?: string;
     /** Yandex Navigator asks apps to sign the URLs they send it (`client` and `signature`, an RSA
      * signature made with your key on your server). Given, it receives each Navigator URL and
-     * returns the signed one. */
+     * returns the signed one, synchronously: sign ahead of time (README, "Limits"). */
     signYandexNavi?: (url: string) => string;
 }
 export interface MapAttempt {

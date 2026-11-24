@@ -58,7 +58,10 @@ impl Package for MapLink {
         }
         let url = args["webUrl"].as_str().unwrap_or_default().to_string();
         if !is_page(&url) {
-            return reply.error("TypeError", Some("openMapLink needs an https webUrl on Linux"));
+            // An answer, not an error: a failed mutation never runs its `then`, so the app would
+            // hear nothing.
+            self.context.log("openMapLink needs an https webUrl on Linux");
+            return reply.send(json!({ "via": "failed", "url": "" }));
         }
         if self.context.agent() {
             // The page's address holds the place, so the journal leaves it out.

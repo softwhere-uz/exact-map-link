@@ -122,6 +122,12 @@ component App
     send launched = openMapLink(app=l.app, appUrl=mapAppUrl(l), appPackage=mapAppPackage(l), systemUrl=mapSystemUrl(l), webUrl=mapWebUrl(l))
   action launchedNative
     opened(nativeMapLinkResult(request, launched))
+  action pickOther
+    nav = push(nav, "/pick")
+  action setRemember(on: bool)
+    remember = on
+  action back
+    nav = back(nav)
   action opened(r: MapLinkResult)
     note = r.via == "failed" ? t("maps.failed") : ""
   …
@@ -175,7 +181,7 @@ outside -180..180, a non-finite number, an empty search, an unknown mode or app,
 | `systemFallback` | `true` | On a phone, try the system's maps before the web page when the chosen app does not open |
 | `yandexHost` | `'yandex.ru'` | Yandex's web host (`yandex.uz`, `yandex.com.tr`, …) |
 | `dgisHost` | `'2gis.ru'` | 2GIS's web host (`2gis.uz`, `2gis.kz`, `2gis.ae`, …) |
-| `signYandexNavi` | none | `(url) => signedUrl`. Yandex asks apps to sign Navigator URLs (`client`, `signature`) with a key it issues. Sign on your server; see "Limits" |
+| `signYandexNavi` | none | `(url) => signedUrl`. Yandex asks apps to sign Navigator URLs (`client`, `signature`) with a key it issues. Synchronous; see "Limits" |
 
 **`MapLink`** (crosses to Contract as the `MapLink` shape):
 
@@ -283,7 +289,7 @@ Android packages: `ru.yandex.yandexnavi`, `ru.yandex.yandexmaps`, `ru.dublgis.dg
 | `preferredMapName(links, app)` | The preferred app's name, or `""` |
 | `emptyMapLink()` | A blank `MapLink` |
 | `mapAppUrl(l)`, `mapAppPackage(l)`, `mapSystemUrl(l)`, `mapWebUrl(l)` | `openMapLink`'s options for a link |
-| `nativeMapLinkResult(request, answer)` | `openMapLink`'s answer (or none, when it was refused) as a `MapLinkResult` |
+| `nativeMapLinkResult(request, answer)` | `openMapLink`'s answer as a `MapLinkResult` (none, before any answer, reads as `failed`) |
 
 ### `MapLinkOpener`
 
@@ -341,7 +347,8 @@ Exact lets a package's component ask only its own package's sources, not send to
 module. That is why the opener hands the link to the app's `native` action, and the app writes
 the `send` (two actions; see the quick start). Under Exact's agent nothing launches: the module
 journals the first attempt (scheme and package, never the place) and answers it as opened. The
-embedder's `leave` hook may refuse, which answers `NotAllowedError`.
+embedder's `leave` hook may refuse, which answers `failed`. On Android and Linux every outcome is an
+answer, never an error, because Exact does not run a mutation's `then` after an error.
 
 ## Accessibility, appearance and language
 
@@ -350,7 +357,8 @@ embedder's `leave` hook may refuse, which answers `NotAllowedError`.
   default to their makers' spelling and can be overridden with `names`.
 - Rows are buttons named by the app's name, plus the preferred mark when there is one. The
   checkmark is hidden from assistive tech, since the name already says it. The switch is named by
-  `rememberLabel`. The note is a live `status`. Every control is at least 44 points tall.
+  `rememberLabel`. The note is a live `status`. `MapLinkButton`'s buttons are at
+  least 44 points tall; the rows, the switch and Done take the platform's sizes.
 - Colours are the platform's roles and controls are the platform's own (inset-grouped list,
   prominent button, switch), so light and dark mode, high contrast and the accent colour follow
   the system.
@@ -380,7 +388,9 @@ embedder's `leave` hook may refuse, which answers `NotAllowedError`.
 - **Yandex Navigator signing:** Yandex documents that Navigator wants URLs signed with an access key
   it issues (`client`, `signature`). From version 2.40, after five unsigned launches in 24 hours
   on one device, it opens its web page instead. Pass
-  `signYandexNavi`, which calls your server, or offer Yandex Maps instead.
+  `signYandexNavi`, or offer Yandex Maps instead. The hook is synchronous, so it cannot call your
+  server itself: build the links once, have your server sign `androidUrl` (it is the same as
+  `appleUrl`), then build again with a hook that returns the signed URL. Never ship the key.
 - **Petal Maps:** Huawei documents its links for Android only, so iOS opens the web page. The formats
   were not run on a Huawei device.
 - **OsmAnd:** the apps open route links from version 5.3 (April 2026). On iOS its link is https, so it

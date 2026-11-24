@@ -107,7 +107,8 @@ fn mapAppPackage(l: MapLink): string = attemptOf(l.attempts, "app").androidPacka
 fn mapSystemUrl(l: MapLink): string = attemptOf(l.attempts, "system").url
 fn mapWebUrl(l: MapLink): string = attemptOf(l.attempts, "web").url
 
-// `openMapLink`'s answer (none when it was refused) as the opener's result.
+// `openMapLink`'s answer as the opener's result (none, before any answer,
+// reads as failed).
 fn nativeMapLinkResult(request: MapLinkRequest, answer: option<MapLinkOpened>): MapLinkResult = match answer { case some(r) => MapLinkResult(seq=request.seq, app=request.link.app, via=`${r.via}`, url=r.url), case none => MapLinkResult(seq=request.seq, app=request.link.app, via="failed", url="") }
 
 // The picker, as a sheet: a route of the app's drawn as a modal over the screen it came from.

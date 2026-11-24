@@ -32,7 +32,8 @@ The first release. It generalizes the navigator hand-off written for VoltAI's Ex
   - Helper functions: `nextMapLinkRequest`, `preferredMapLink`, `preferredMapName`,
     `nativeMapLinkResult` and `openMapLink`'s option writers.
 - **Android module** (`openMapLink`): the app's URL limited to each of its packages in turn, then
-  `geo:`, then https. It honours the embedder's `leave` hook and only journals under the agent.
+  `geo:`, then https. It honours the embedder's `leave` hook and only journals under the agent. Both modules
+  answer `failed` instead of an error, so the app always hears a result.
 - **Linux module** (`openMapLink`): the https page through `xdg-open`, since the Linux host's
   `openURL` has no browser.
 - 44 unit tests over every URL format and fallback order. An example app has 7 Contract tests,
@@ -66,5 +67,5 @@ The first release. It generalizes the navigator hand-off written for VoltAI's Ex
   and the package has no Apple module to call `canOpenURL`.
 - The Petal Maps links are unverified on a device, and exist for Android only.
 - Yandex Navigator may refuse unsigned URLs.
-- On the web, right-to-left screens draw shifted by the list's inset in Exact's web host. A
-  minimal app without this package shows the same shift, so it is not this package's.
+- Exact's driven web screenshots may show a right-to-left screen shifted sideways. The served page
+  lays out correctly in a browser at 390 px.
