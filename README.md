@@ -40,8 +40,8 @@ app.json's `open_url.schemes`.
 The package cannot list only the apps that are installed. Exact has an allow-list for what
 an app may declare:
 
-- **Android:** `<queries>` allows only Health Connect and the speech services
-  (`scripts/android-manifest.mjs`). Without a `<queries>` row, `PackageManager` cannot see the map
+- **Android:** `<queries>` allows only Health Connect, the speech services and the mail and
+  message composers (`scripts/android-manifest.mjs`), no map apps. Without a `<queries>` row, `PackageManager` cannot see the map
   apps.
 - **iOS:** newer Exact versions take the schemes an app may ask about (`host.ios.queriesSchemes`,
   written as `LSApplicationQueriesSchemes`), but Contract and data code cannot call `canOpenURL`.
@@ -105,6 +105,10 @@ component App
   state request = noMapLinkRequest()
   state note = ""
   mutation launched as shape MapLinkOpened then launchedNative
+  // A refused send (no module bound) runs no `then`: answer it as failed.
+  state sentSeq = 0
+  task refused when failure(launched) != none key=sentSeq
+    change(launchRefused)
   derive preferredName = preferredMapName(links, mapApp)
   action navigate
     match preferredMapLink(links, mapApp)
@@ -119,9 +123,12 @@ component App
     request = nextMapLinkRequest(request, l)
   // Android and Linux: the opener asks the app to send to the package's module.
   action native(l: MapLink)
+    sentSeq = request.seq
     send launched = openMapLink(app=l.app, appUrl=mapAppUrl(l), appPackage=mapAppPackage(l), systemUrl=mapSystemUrl(l), webUrl=mapWebUrl(l))
   action launchedNative
     opened(nativeMapLinkResult(request, launched))
+  action launchRefused
+    opened(nativeMapLinkResult(request, none))
   action pickOther
     nav = push(nav, "/pick")
   action setRemember(on: bool)
@@ -350,6 +357,12 @@ journals the first attempt (scheme and package, never the place) and answers it 
 embedder's `leave` hook may refuse, which answers `failed`. On Android and Linux every outcome is an
 answer, never an error, because Exact does not run a mutation's `then` after an error.
 
+A send can still be refused when no module is bound: a host the package has no module for, or
+`agent android --headless`, which runs the Linux host on Android without the Kotlin module. The
+send then answers `NotSupportedError` and its `then` does not run. The quick start's `refused`
+task watches `failure(launched)` for the request it sent and hands the opener a `failed` result,
+so the app always hears one.
+
 ## Accessibility, appearance and language
 
 - The package has no words of its own. Titles, buttons, the switch, the hint, the preferred mark
@@ -369,17 +382,27 @@ answer, never an error, because Exact does not run a mutation's `then` after an 
 
 ## Verification
 
-- `bun test`: 44 unit tests over every app's route, place and search URLs, each platform's fallback
-  order, and input validation.
-- `example/`: `bun exact.mjs test web` runs 7 Contract tests (links per platform, modes, the opener,
-  the sheet, remembering, Arabic). `bun exact.mjs verify` runs them plus light and dark, two widths,
-  accessibility and the largest text size.
-- Android: run on an API 35 emulator with Google Maps installed. Google Maps opened in navigation
-  to the target; Waze, not installed, fell back to the `geo:` chooser; the opener reported both.
-- Linux: the host builds and the same 7 Contract tests pass. `xdg-open` itself was not run on a
-  desktop session.
-- iOS: the example compiles for the simulator (on Linux); it was not run. macOS and Windows have no
-  native code in this package and were not built or run.
+What was run, with the example on Exact `e2a98fb3`:
+
+| Host | Status |
+| --- | --- |
+| Data code | `bun test`: 44 unit tests over every app's route, place and search URLs, each platform's fallback order, and input validation. |
+| Web | `bun exact.mjs verify web` is clean: 7 Contract tests (links per platform, modes, the opener, the sheet, remembering, Arabic), light and dark, two widths, the accessibility tree, the largest text size, reload and relaunch, and `contract verify`. |
+| Linux | The host builds and the same 7 Contract tests pass. `xdg-open` itself was not run on a desktop session. |
+| Android | Run on an API 35 emulator with Google Maps installed, without the agent: Google Maps opened in navigation to the target, and Waze, not installed, fell back to the `geo:` chooser (here Google Maps). The agent drove the sheet, light, dark and Arabic. Under `agent android --headless` (the Linux host on Android, no Kotlin module) the send is refused and the example reports `failed`. No phone. |
+| iOS | The example compiles for the simulator on Linux (Swift and Rust cross tools, `ios --no-install`). Not run. |
+| macOS, Windows | No native code in this package. Not built, not run. |
+
+The Contract tests expect the web's and Linux's links and answers (https pages, `web`), so they
+are run on those hosts. On Android the links are the apps' own URLs and the module answers `app`.
+
+## Compatibility
+
+| exact-map-link | Exact |
+| --- | --- |
+| 0.1.0 | Built and tested against `expo/exact` main at `e2a98fb3` (November 2026). |
+
+Exact has no releases yet, so the package names the commit it was tested on.
 
 ## Limits
 

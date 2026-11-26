@@ -4,6 +4,46 @@ All notable changes to this package are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A refused `openMapLink` send left the app with no result: Exact runs no `then` after a refusal,
+  so the opener never reported and the note stayed empty. This happens where no module is bound,
+  such as `agent android --headless`. The example and the README's quick start now watch
+  `failure(launched)` for the request they sent (`task refused … change(launchRefused)`) and report
+  `failed`. Checked under `agent android --headless`: the note reads "Couldn't open a map app."
+  where it was missing before.
+
+### Changed
+
+- The example is built and tested against Exact `main` at `e2a98fb3` (was `82be4bdc`). The package
+  itself needed no change for it.
+- README: a Compatibility table, the verification as a table per host, and Exact's current Android
+  `<queries>` allow-list (it now also has the mail and message composers, still no map apps).
+
+### Verified
+
+- `bun test`: 44 pass.
+- `example/`, Exact `e2a98fb3` (2026-11-24):
+  - Web: `bun exact.mjs verify web` is clean (7 Contract tests, light and dark, two widths,
+    accessibility, largest text, reload, relaunch). `contract verify` now completes too.
+  - Linux: the host builds and the 7 Contract tests pass.
+  - Android (API 35 emulator): Google Maps opened in navigation; Waze, not installed, fell back to
+    `geo:`. The agent drove the sheet, light, dark and Arabic.
+  - iOS: compiles for the simulator (on Linux). Not run on iOS, macOS or Windows.
+
+### Known issues
+
+- Exact's driven web screenshots still show a right-to-left screen shifted sideways. The served
+  page lays out correctly in a browser at 390 px.
+- The Contract tests expect the web's links and answers. `test android --headless` (the Linux host
+  on Android, without the Kotlin module) passes 2 of 7: the others see Android's app URLs or a
+  refused send.
+- Exact `e2a98fb3` draws an inset-grouped list on Android as Material list items with no card or
+  line between rows (as Exact documents). The example's screens look flatter on Android than they
+  did on `82be4bdc`.
+
 ## [0.1.0] - 2026-11-24
 
 The first release. It generalizes the navigator hand-off written for VoltAI's Exact app

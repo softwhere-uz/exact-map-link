@@ -37,6 +37,11 @@ component Example
   // Android and Linux: the package’s module opens the link; its answer goes back to the opener's
   // caller as the same MapLinkResult every other platform gives.
   mutation launched as shape MapLinkOpened then launchedNative
+  // The request the last send was for: a refused send (no module bound, as under
+  // `agent android --headless`) runs no `then`, so `refused` answers it as failed.
+  state sentSeq = 0
+  task refused when failure(launched) != none key=sentSeq
+    change(launchRefused)
   derive preferredName = preferredMapName(links, kept.app)
   action pickKind(k: string)
     kind = k
@@ -63,9 +68,12 @@ component Example
     note = ""
     request = nextMapLinkRequest(request, l)
   action native(l: MapLink)
+    sentSeq = request.seq
     send launched = openMapLink(app=l.app, appUrl=mapAppUrl(l), appPackage=mapAppPackage(l), systemUrl=mapSystemUrl(l), webUrl=mapWebUrl(l))
   action launchedNative
     opened(nativeMapLinkResult(request, launched))
+  action launchRefused
+    opened(nativeMapLinkResult(request, none))
   action setRemember(on: bool)
     remember = on
   action opened(r: MapLinkResult)
