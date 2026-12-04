@@ -4,7 +4,31 @@ All notable changes to this package are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-05
+
+The first npm release. It is the code described under "Before the first release" below, plus these
+changes.
+
+### Verified
+
+- `bun test`: 44 pass.
+- `example/`, Exact `f7788c9e6` (2026-12-04), with no change to the package:
+  - iOS: run on an iPhone 12 (iOS 27.2.1), a development build made on Linux. The native sheet
+    opened; Waze, not installed, fell back to Apple Maps, which opened directions; the app reported
+    "the phone’s maps opened instead".
+  - Android (API 35 emulator, x86_64): Google Maps opened in navigation; Waze, not installed, fell
+    back to `geo:`.
+  - Web: `bun exact.mjs verify`, 7 of 7 Contract tests, `contract verify` with 0 findings.
+  - Linux: the host builds and the 7 Contract tests pass headless.
+  - macOS and Windows: not built, not run.
+
+### Changed
+
+- README: screenshots from iPhone, Android, the web and Linux, and the verification table for this
+  release.
+- The example's buttons have 44-point tap areas.
+
+## Before the first release (2026-11-24 to 2026-11-27)
 
 ### Fixed
 
@@ -44,7 +68,7 @@ All notable changes to this package are recorded here. The format follows
   line between rows (as Exact documents). The example's screens look flatter on Android than they
   did on `82be4bdc`.
 
-## [0.1.0] - 2026-11-24
+### First version (2026-11-24)
 
 The first release. It generalizes the navigator hand-off written for VoltAI's Exact app
 (`apps/mobile-exact/packages/exact-map-link`).

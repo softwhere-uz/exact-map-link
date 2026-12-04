@@ -380,27 +380,37 @@ so the app always hears one.
 - The package adds no motion of its own: the sheet's presentation is the platform's, and it
   follows reduced motion.
 
+## Screenshots
+
+| iPhone 12: the sheet | iPhone: Waze missing, Apple Maps opened | Android: the sheet | Android: Waze missing, `geo:` opened |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/ios-sheet.png" width="200"> | <img src="docs/screenshots/ios-fallback-note.png" width="200"> | <img src="docs/screenshots/android-sheet.png" width="200"> | <img src="docs/screenshots/android-fallback-note.png" width="200"> |
+
+| Web | Linux |
+| --- | --- |
+| <img src="docs/screenshots/web-sheet.png" width="200"> | <img src="docs/screenshots/linux-sheet.png" width="200"> |
+
 ## Verification
 
-What was run, with the example on Exact `e2a98fb3`:
+What was run for 0.1.0, with the example on Exact `f7788c9e6` (`expo/exact` main, 2026-12-04):
 
 | Host | Status |
 | --- | --- |
 | Data code | `bun test`: 44 unit tests over every app's route, place and search URLs, each platform's fallback order, and input validation. |
-| Web | `bun exact.mjs verify web` is clean: 7 Contract tests (links per platform, modes, the opener, the sheet, remembering, Arabic), light and dark, two widths, the accessibility tree, the largest text size, reload and relaunch, and `contract verify`. |
-| Linux | The host builds and the same 7 Contract tests pass. `xdg-open` itself was not run on a desktop session. |
-| Android | Run on an API 35 emulator with Google Maps installed, without the agent: Google Maps opened in navigation to the target, and Waze, not installed, fell back to the `geo:` chooser (here Google Maps). The agent drove the sheet, light, dark and Arabic. Under `agent android --headless` (the Linux host on Android, no Kotlin module) the send is refused and the example reports `failed`. No phone. |
-| iOS | The example compiles for the simulator on Linux (Swift and Rust cross tools, `ios --no-install`). Not run. |
+| iOS | **Run on an iPhone 12 (iOS 27.2.1)**: a development build made on Linux, driven through XCUITest. The native sheet opened from "Open in maps". Waze, not installed, fell back to Apple Maps, which opened directions to the target, and the app then said "Waze: the phone’s maps opened instead." |
+| Android | **Run on an API 35 emulator (x86_64)** with Google Maps installed, without the agent: Google Maps opened in navigation (`google.navigation:` limited to its package), and Waze, not installed, fell back to the `geo:` chooser (here Google Maps). The module's log and the app's note both said so. |
+| Web | `bun exact.mjs verify`: the 7 Contract tests pass (links per platform, modes, the opener, the sheet, remembering, Arabic), light and dark at two widths, the accessibility tree, the largest text size, reload, relaunch and `contract verify` (0 findings). Its look check reports 6 findings at 390 px, all for the example's buttons scrolled under its own header at the end of two tests (a covered tap area and a 3 px overlap with the title), none in the package's components. |
+| Linux | The host builds and the same 7 Contract tests pass headless; the sheet was drawn and looked at in a screenshot. `xdg-open` itself was not run on a desktop session. |
 | macOS, Windows | No native code in this package. Not built, not run. |
 
 The Contract tests expect the web's and Linux's links and answers (https pages, `web`), so they
-are run on those hosts. On Android the links are the apps' own URLs and the module answers `app`.
+are run on those hosts. On Android and iOS the links are the apps' own URLs.
 
 ## Compatibility
 
 | exact-map-link | Exact |
 | --- | --- |
-| 0.1.0 | Built and tested against `expo/exact` main at `e2a98fb3` (November 2026). |
+| 0.1.0 | Built and tested against `expo/exact` main at `f7788c9e6` (December 2026). Written on `82be4bdc`; the moves to `e2a98fb3` and `f7788c9e6` needed no change to the package. |
 
 Exact has no releases yet, so the package names the commit it was tested on.
 

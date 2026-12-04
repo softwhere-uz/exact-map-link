@@ -101,12 +101,12 @@ component Example
                 text t("intro") text-align="start" testId="intro"
                 row role="radiogroup" aria-label=t("target") flex-wrap="wrap"
                   for k in ["route", "place", "search"] key=k
-                    button role="radio" aria-checked=(kind == k) press=pickKind(k) testId=`kind-${k}` flex="1 1 5rem"
+                    button role="radio" aria-checked=(kind == k) press=pickKind(k) testId=`kind-${k}` flex="1 1 5rem" min-height=44
                       text kindText(k)
                 if kind == "route"
                   row role="radiogroup" aria-label=t("mode") flex-wrap="wrap"
                     for m in ["drive", "walk", "bike", "transit"] key=m
-                      button role="radio" aria-checked=(mode == m) press=pickMode(m) testId=`mode-${m}` flex="1 1 6rem"
+                      button role="radio" aria-checked=(mode == m) press=pickMode(m) testId=`mode-${m}` flex="1 1 6rem" min-height=44
                         text modeText(m)
               section
                 MapLinkButton(id="go", label=(preferredName == "" ? t("navigate") : t("navigate.with", app=preferredName)), otherLabel=(preferredName == "" ? "" : t("other")), note=note, press=navigate, other=other)
@@ -115,7 +115,7 @@ component Example
                   text t("links")
                 text t("links.count", n=`${links.length}`, platform=page.platform) testId="links-count"
                 for l in links key=l.app
-                  button press=open(l) testId=`link-${l.app}`
+                  button press=open(l) testId=`link-${l.app}` min-height=44
                     column flex=1 min-width=0 gap=2
                       text l.name text-align="start"
                       text (match l.attempts.at(0) { case some(a) => a.url, case none => "" }) color="-exact-secondary-label" text-align="start" overflow-wrap="break-word" font-size="0.8rem" testId=`url-${l.app}`
